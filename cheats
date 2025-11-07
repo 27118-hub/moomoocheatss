@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MooMoo.io Bot Simulation</title>
+    <style>
+        canvas { border: 2px solid black; background: #f0f0f0; }
+        body { display: flex; flex-direction: column; align-items: center; font-family: Arial; }
+        #controls { margin: 10px; }
+    </style>
+</head>
+<body>
+    <h2>MooMoo.io Bot Simulation</h2>
+    <p>Use WASD or Arrow Keys to move. Bots follow you and collect gold (yellow dots).</p>
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+    <div id="controls">
+        <p>Gold Collected: <span id="goldCount">0</span></p>
+        <button onclick="addBot()">Add Bot</button>
+        <button onclick="removeBots()">Remove All Bots</button>
+    </div>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const goldCountDisplay = document.getElementById('goldCount');
+
+        // Player
+        const player = { x: 400, y: 300, radius: 15, speed: 5 };
+        let goldCount = 0;
+
+        // Bots and Gold
+        const bots = [];
+        const gold = [];
+        const BOT_COUNT = 2;
+        const GOLD_COUNT = 20;
+
+        // Create Bot
+        function createBot() {
+            return {
+                x: player.x + Math.random() * 50 - 25,
+                y: player.y + Math.random() * 50 - 25,
+                radius: 10,
+                speed: 3
+            };
+        }
+
+        // Create Gold
+        function createGold() {
+            return {
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                radius: 5
+            };
+        }
+
+        // Initialize Bots and Gold
+        for (let i = 0; i < BOT_COUNT; i++) bots.push(createBot());
+        for (let i = 0; i < GOLD_COUNT; i++) gold.push(createGold());
+
+        // Add Bot
+        function addBot() {
+            if (bots.length < 5) bots.push(createBot()); // Limit to 5 bots
+        }
+
+        // Remove All Bots
+        function removeBots() {
+            bots.length = 0;
+        }
+
+        // Keyboard Controls
+        const keys = {};
+        window.addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; });
+        window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+        // Game Loop
+        function gameLoop() {
+            // Move Player
+            if (keys['w'] || keys['arrowup']) player.y = Math.max(player.radius, player.y - player.speed);
+            if (keys['s'] || keys['arrowdown']) player.y = Math.min(canvas.height - player.radius, player.y + player.speed);
+            if (keys['a'] || keys['arrowleft']) player.x = Math.max(player.radius, player.x - player.speed);
+            if (keys['d'] || keys['arrowright']) player.x = Math.min(canvas.width - player.radius, player.x + player.speed);
+
+            // Move Bots
+            bots.forEach(bot => {
+                const dx = player.x - bot.x;
+                const dy = player.y - bot.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance > 30) {
+                    const angle = Math.atan2(dy, dx);
+                    bot.x += Math.cos(angle) * bot.speed;
+                    bot.y += Math.sin(angle) * bot.speed;
+                }
+
+                // Bots Collect Gold
+                gold.forEach((g, i) => {
+                    const distToGold = Math.sqrt((bot.x - g.x) ** 2 + (bot.y - g.y) ** 2);
+                    if (distToGold < bot.radius + g.radius) {
+                        gold.splice(i, 1); // Remove collected gold
+                        goldCount++;
+                        goldCountDisplay.textContent = goldCount;
+                        gold.push(createGold()); // Respawn gold
+                    }
+                });
+            });
+
+            // Draw Everything
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // Draw Player
+            ctx.fillStyle = 'blue';
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+            ctx.fill();
+            // Draw Bots
+            ctx.fillStyle = 'green';
+            bots.forEach(bot => {
+                ctx.beginPath();
+                ctx.arc(bot.x, bot.y, bot.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            // Draw Gold
+            ctx.fillStyle = 'yellow';
+            gold.forEach(g => {
+                ctx.beginPath();
+                ctx.arc(g.x, g.y, g.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Start Game
+        gameLoop();
+    </script>
+</body>
+</html>
